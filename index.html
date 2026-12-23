@@ -25,10 +25,11 @@
   .badge { background: #dbeafe; color: #1e40af; padding: 3px 10px; border-radius: 6px; font-weight: 700; font-size: 13px; }
   .card h2 { margin: 4px 0 14px 0; font-size: 20px; color: #0f172a; border-bottom: 1px solid #f1f5f9; padding-bottom: 10px; }
   .md-body { line-height: 1.6; font-size: 15px; }
-  .md-body h3, .md-body h4 { margin: 16px 0 8px 0; color: #1e293b; }
+  .md-body h3 { margin: 16px 0 8px 0; color: #1e293b; }
   .md-body p { margin: 8px 0; }
   .md-body ul { margin: 8px 0; padding-left: 22px; }
   .md-body li { margin: 4px 0; }
+  .md-body hr { border: none; border-top: 1px solid #e2e8f0; margin: 16px 0; }
   .md-body code { background: #f1f5f9; color: #be185d; padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 13.5px; }
   .code-wrap { margin: 12px 0; }
   .code-lang { background: #334155; color: #cbd5e1; font-size: 11px; padding: 5px 12px; border-radius: 8px 8px 0 0; display: flex; justify-content: space-between; align-items: center; font-family: monospace; }
@@ -49,22 +50,35 @@ function esc(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 function renderMd(raw) {
+  const parts = String(raw).split('```');
   const blocks = [];
-  const fenceRe = new RegExp('```([a-zA-Z0-9_-]*)\(\r\)?\\n([\\s\(\S\)]*?)```', 'g');
-  let text = String(raw).replace(fenceRe, (_, lang, code) => {
-    const id = 'cb_' + Math.random().toString(36).slice(2, 8);
-    const label = (lang || 'python').toUpperCase();
-    blocks.push(`<div class="code-wrap"><div class="code-lang"><span>${esc(label)}</span><button class="copy-btn" onclick="navigator.clipboard.writeText(document.getElementById('${id}').innerText);this.innerText='Скопировано!';setTimeout(()=>this.innerText='Копировать',1500)">Копировать</button></div><pre id="${id}">${esc(code.trimEnd())}</pre></div>`);
-    return `@@BLOCK_${blocks.length - 1}@@`;
-  });
+  let text = '';
+  for (let i = 0; i < parts.length; i++) {
+    if (i % 2 === 1) {
+      const lines = parts[i].replace(/\r/g, '').split('\n');
+      const lang = (lines[0] || '').trim() || 'python';
+      const code = lines.slice(1).join('\n').trim();
+      const id = 'cb_' + Math.random().toString(36).slice(2, 8);
+      blocks.push(`<div class="code-wrap"><div class="code-lang"><span>${esc(lang.toUpperCase())}</span><button class="copy-btn" onclick="navigator.clipboard.writeText(document.getElementById('${id}').innerText);this.innerText='Скопировано!';setTimeout(()=>this.innerText='Копировать',1500)">Копировать</button></div><pre id="${id}">${esc(code)}</pre></div>`);
+      text += `\n\n@@BLOCK_${blocks.length - 1}@@\n\n`;
+    } else {
+      text += parts[i];
+    }
+  }
   text = esc(text);
+  text = text.replace(/^---$/gm, '<hr>');
   text = text.replace(/^#{2,4}\s+(.+)$/gm, '<h3>$1</h3>');
   text = text.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
   text = text.replace(/`([^`]+)`/g, '<code>$1</code>');
   text = text.replace(/^(?:[-*•]|\d+\.)\s+(.+)$/gm, '<li>$1</li>');
   text = text.replace(/(<li>[\s\S]*?<\/li>)/g, '<ul>$1</ul>').replace(/<\/ul>\s*<ul>/g, '');
-  text = text.split(/\n{2,}/).map(p => (p.startsWith('<h') || p.startsWith('<ul') || p.startsWith('@@BLOCK')) ? p : `<p>${p.replace(/\n/g, '<br>')}</p>`).join('');
-  return text.replace(/@@BLOCK_(\d+)@@/g, (_, i) => blocks[i]);
+  text = text.split(/\n{2,}/).map(p => {
+    const t = p.trim();
+    if (!t) return '';
+    if (t.startsWith('<h') || t.startsWith('<ul') || t.startsWith('<hr') || t.startsWith('@@BLOCK')) return t;
+    return `<p>${t.replace(/\n/g, '<br>')}</p>`;
+  }).join('');
+  return text.replace(/@@BLOCK_(\d+)@@/g, (_, idx) => blocks[idx]);
 }
 function loadClass(slug, btn) {
   if (btn) {
