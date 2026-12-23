@@ -17,12 +17,17 @@
     box-shadow: 0 4px 14px rgba(15,23,42,0.18);
   }
   header h1 { margin: 0; font-size: 24px; letter-spacing: 0.3px; text-shadow: 0 2px 6px rgba(0,0,0,0.6); }
-  .grades-bar { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-bottom: 12px; }
-  .grade-btn { background: #fff; border: 2px solid #cbd5e1; padding: 10px 20px; border-radius: 12px; cursor: pointer; font-weight: 700; font-size: 15px; color: #1e293b; }
+  .grades-bar { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-bottom: 22px; }
+  .dropdown { position: relative; display: inline-block; }
+  .grade-btn { background: #fff; border: 2px solid #cbd5e1; padding: 10px 18px; border-radius: 12px; cursor: pointer; font-weight: 700; font-size: 15px; color: #1e293b; transition: 0.15s; }
+  .grade-btn:hover { border-color: #2563eb; color: #2563eb; }
   .grade-btn.active { background: #1e293b; border-color: #1e293b; color: #fff; }
-  .subgroups-bar { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-bottom: 20px; padding: 12px; background: #e2e8f0; border-radius: 12px; }
-  .sub-btn { background: #fff; border: 1px solid #cbd5e1; padding: 7px 14px; border-radius: 20px; cursor: pointer; font-weight: 600; font-size: 13.5px; color: #334155; }
-  .sub-btn.active { background: #2563eb; border-color: #2563eb; color: #fff; }
+  .dd-menu { display: none; position: absolute; top: calc(100% + 6px); left: 0; min-width: 150px; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; box-shadow: 0 10px 25px rgba(15,23,42,0.15); z-index: 100; overflow: hidden; }
+  .dd-menu.open { display: block; }
+  .dd-item { display: block; width: 100%; text-align: left; background: none; border: none; border-bottom: 1px solid #f1f5f9; padding: 9px 14px; font-size: 14px; font-weight: 600; color: #334155; cursor: pointer; }
+  .dd-item:last-child { border-bottom: none; }
+  .dd-item:hover { background: #eff6ff; color: #2563eb; }
+  .dd-item.selected { background: #2563eb; color: #fff; }
   .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px 24px; margin-bottom: 16px; box-shadow: 0 2px 6px rgba(0,0,0,0.04); }
   .meta { font-size: 12px; color: #64748b; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
   .badge { background: #dbeafe; color: #1e40af; padding: 3px 10px; border-radius: 6px; font-weight: 700; font-size: 13px; }
@@ -46,13 +51,23 @@
     <h1>💻 Информатика — Материалы к урокам и ДЗ</h1>
   </header>
   <div class="grades-bar" id="grades"></div>
-  <div class="subgroups-bar" id="subgroups" style="display:none;"></div>
-  <div id="list">Загрузка материалов...</div>
+  <div id="list">Загрузка...</div>
 </div>
 <script>
-const GRADES = ['7', '8', '9', '10', '11'];
-let allClasses = new Array();
+const DEFAULT_SUBS = {
+  '7': ['7А-1', '7А-2', '7Б-1', '7Б-2', '7В-1', '7В-2', '7Г-1', '7Г-2'],
+  '8': ['8А-1', '8А-2', '8Б-1', '8Б-2', '8В-1', '8В-2', '8Г-1', '8Г-2'],
+  '9': ['9А-1', '9А-2', '9Б-1', '9Б-2'],
+  '10': ['10А-1', '10А-2', '10Б-1', '10Б-2'],
+  '11': ['11А-1', '11А-2', '11Б-1', '11Б-2']
+};
+const TR = {'А':'A','Б':'B','В':'V','Г':'G','Д':'D','Е':'E','Ё':'E','Ж':'ZH','З':'Z','И':'I','К':'K','Л':'L','М':'M','Н':'N','О':'O','П':'P','Р':'R','С':'S','Т':'T','У':'U','Ф':'F','Х':'H','Ц':'TS','Ч':'CH','Ш':'SH','Э':'E','Ю':'YU','Я':'YA'};
+let activeGrade = '8';
+let activeLabel = '8А-1';
 
+function toSlug(lbl) {
+  return String(lbl).trim().toUpperCase().split('').map(c => TR[c] || c).join('').replace(/[^A-Z0-9_-]/g, '');
+}
 function esc(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
@@ -88,22 +103,34 @@ function renderMd(raw) {
   return text.replace(/@@BLOCK_(\d+)@@/g, (_, idx) => blocks.at(Number(idx)));
 }
 
-function getGradeKey(label) {
-  const m = String(label).match(/^(10|11|[5-9])/);
-  return m ? m.at(1) : 'OTHER';
+function closeAllMenus() {
+  document.querySelectorAll('.dd-menu').forEach(m => m.classList.remove('open'));
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('.dropdown')) closeAllMenus();
+});
+
+function toggleMenu(grade) {
+  const menu = document.getElementById('menu_' + grade);
+  const wasOpen = menu.classList.contains('open');
+  closeAllMenus();
+  if (!wasOpen) menu.classList.add('open');
 }
 
-function loadSubgroup(slug, btn) {
-  if (btn) {
-    document.querySelectorAll('.sub-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-  }
+function pickSubgroup(grade, label, slug) {
+  activeGrade = grade;
+  activeLabel = label;
+  closeAllMenus();
+  renderNav();
   const list = document.getElementById('list');
   list.innerHTML = '<div class="card">Загрузка материалов...</div>';
   fetch(`data/${slug}.json?t=` + Date.now())
     .then(r => r.ok ? r.json() : new Array())
     .then(items => {
-      if (!items.length) { list.innerHTML = '<div class="card">Для этой подгруппы материалов пока нет.</div>'; return; }
+      if (!items.length) {
+        list.innerHTML = `<div class="card">Для подгруппы <b>${esc(label)}</b> материалов пока нет.</div>`;
+        return;
+      }
       list.innerHTML = items.map(x => `
         <div class="card">
           <div class="meta"><span class="badge">${esc(x.class)}</span><span>${esc(x.date)}</span></div>
@@ -113,44 +140,34 @@ function loadSubgroup(slug, btn) {
     });
 }
 
-function selectGrade(gradeKey, btn) {
-  document.querySelectorAll('.grade-btn').forEach(b => b.classList.remove('active'));
-  if (btn) btn.classList.add('active');
-
-  const subs = allClasses
-    .filter(c => getGradeKey(c.label) === gradeKey)
-    .sort((a, b) => a.label.localeCompare(b.label, 'ru', { numeric: true }));
-
-  const subBar = document.getElementById('subgroups');
-  if (!subs.length) {
-    subBar.style.display = 'none';
-    document.getElementById('list').innerHTML = `<div class="card">Для <b>${gradeKey} класса</b> материалы пока не опубликованы.</div>`;
-    return;
-  }
-  subBar.style.display = 'flex';
-  subBar.innerHTML = subs.map((s, idx) =>
-    `<button class="sub-btn ${idx===0?'active':''}" onclick="loadSubgroup('${s.slug}', this)">${esc(s.label)}</button>`
-  ).join('');
-  loadSubgroup(subs.at(0).slug);
+function renderNav() {
+  const bar = document.getElementById('grades');
+  bar.innerHTML = Object.keys(DEFAULT_SUBS).map(g => {
+    const isAct = (g === activeGrade);
+    const btnTitle = isAct ? `${g} класс: ${activeLabel} ▾` : `${g} класс ▾`;
+    const itemsHtml = DEFAULT_SUBS[g].map(lbl => {
+      const sel = (lbl === activeLabel) ? 'selected' : '';
+      return `<button class="dd-item ${sel}" onclick="pickSubgroup('${g}','${lbl}','${toSlug(lbl)}')">${esc(lbl)}</button>`;
+    }).join('');
+    return `<div class="dropdown">
+      <button class="grade-btn ${isAct ? 'active' : ''}" onclick="toggleMenu('${g}')">${esc(btnTitle)}</button>
+      <div class="dd-menu" id="menu_${g}">${itemsHtml}</div>
+    </div>`;
+  }).join('');
 }
 
 fetch('data/index.json?t=' + Date.now())
   .then(r => r.ok ? r.json() : new Array())
-  .then(data => {
-    allClasses = data.filter(c => c.slug && c.slug !== 'GENERAL' && c.slug !== 'OBSHCHEE');
-    const hasOther = allClasses.some(c => getGradeKey(c.label) === 'OTHER');
-    const keys = hasOther ? GRADES.concat('OTHER') : GRADES;
-
-    const firstWithData = keys.find(k => allClasses.some(c => getGradeKey(c.label) === k)) || '8';
-    document.getElementById('grades').innerHTML = keys.map(k => {
-      const title = k === 'OTHER' ? 'ЕГЭ / ОГЭ' : `${k} класс`;
-      return `<button class="grade-btn ${k===firstWithData?'active':''}" onclick="selectGrade('${k}', this)">${title}</button>`;
-    }).join('');
-    selectGrade(firstWithData);
+  .then(published => {
+    published.forEach(p => {
+      const m = String(p.label).match(/^(10|11|[7-9])/);
+      if (m && DEFAULT_SUBS[m.at(1)] && !DEFAULT_SUBS[m.at(1)].includes(p.label)) {
+        DEFAULT_SUBS[m.at(1)].push(p.label);
+      }
+    });
   })
-  .catch(() => {
-    document.getElementById('grades').innerHTML = GRADES.map(k => `<button class="grade-btn">${k} класс</button>`).join('');
-    document.getElementById('list').innerHTML = '<div class="card">Выберите параллель выше.</div>';
+  .finally(() => {
+    pickSubgroup('8', '8А-1', '8A-1');
   });
 </script>
 </body>
