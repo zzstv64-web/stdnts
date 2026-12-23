@@ -7,12 +7,11 @@
 <style>
   body { font-family: system-ui, -apple-system, sans-serif; background: #f1f5f9; color: #0f172a; margin: 0; padding: 20px; }
   .container { max-width: 880px; margin: 0 auto; }
-  header { background: linear-gradient(135deg, #1e293b, #0f172a); color: #fff; padding: 22px 26px; border-radius: 14px; margin-bottom: 20px; box-shadow: 0 4px 12px rgba(15,23,42,0.12); }
+  header { background: linear-gradient(135deg, #1e293b, #0f172a); color: #fff; padding: 22px 26px; border-radius: 14px; margin-bottom: 20px; }
   header h1 { margin: 0 0 6px 0; font-size: 22px; }
   header p { margin: 0; color: #94a3b8; font-size: 14px; }
   .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
-  .filter-btn { background: #fff; border: 1px solid #cbd5e1; padding: 8px 16px; border-radius: 20px; cursor: pointer; font-weight: 600; color: #334155; transition: 0.15s; }
-  .filter-btn:hover { border-color: #2563eb; color: #2563eb; }
+  .filter-btn { background: #fff; border: 1px solid #cbd5e1; padding: 8px 16px; border-radius: 20px; cursor: pointer; font-weight: 600; color: #334155; }
   .filter-btn.active { background: #2563eb; border-color: #2563eb; color: #fff; }
   .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px 24px; margin-bottom: 16px; box-shadow: 0 2px 6px rgba(0,0,0,0.04); }
   .meta { font-size: 12px; color: #64748b; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
@@ -23,12 +22,11 @@
   .md-body p { margin: 8px 0; }
   .md-body ul { margin: 8px 0; padding-left: 22px; }
   .md-body li { margin: 4px 0; }
-  .md-body code { background: #f1f5f9; color: #be185d; padding: 2px 6px; border-radius: 4px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13.5px; }
-  .code-wrap { position: relative; margin: 12px 0; }
+  .md-body code { background: #f1f5f9; color: #be185d; padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 13.5px; }
+  .code-wrap { margin: 12px 0; }
   .code-lang { background: #334155; color: #cbd5e1; font-size: 11px; padding: 4px 12px; border-radius: 8px 8px 0 0; display: flex; justify-content: space-between; align-items: center; font-family: monospace; }
   .copy-btn { background: #475569; color: #fff; border: none; border-radius: 4px; padding: 2px 8px; font-size: 11px; cursor: pointer; }
-  .copy-btn:hover { background: #64748b; }
-  pre { background: #0f172a; color: #f8fafc; margin: 0; padding: 14px; border-radius: 0 0 8px 8px; overflow-x: auto; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13.5px; line-height: 1.5; }
+  pre { background: #0f172a; color: #f8fafc; margin: 0; padding: 14px; border-radius: 0 0 8px 8px; overflow-x: auto; font-family: monospace; font-size: 13.5px; line-height: 1.5; }
 </style>
 </head>
 <body>
@@ -38,29 +36,27 @@
     <p>Нестандартный информатик · Выберите ваш класс</p>
   </header>
   <div class="filters" id="filters"></div>
-  <div id="list">Загрузка оглавления...</div>
+  <div id="list">Загрузка материалов...</div>
 </div>
 <script>
 function esc(s) {
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 function renderMd(raw) {
   const blocks = [];
-  let text = raw.replace(/```([a-zA-Z0-9_-]*)\n([\s\(\S\)]*?)```/g, (_, lang, code) => {
+  let text = String(raw).replace(/```([a-zA-Z0-9_-]*)\(\r\)?\n([\s\(\S\)]*?)```/g, (_, lang, code) => {
     const id = 'cb_' + Math.random().toString(36).slice(2, 8);
     const label = (lang || 'python').toUpperCase();
     blocks.push(`<div class="code-wrap"><div class="code-lang"><span>${esc(label)}</span><button class="copy-btn" onclick="navigator.clipboard.writeText(document.getElementById('${id}').innerText);this.innerText='Скопировано!';setTimeout(()=>this.innerText='Копировать',1500)">Копировать</button></div><pre id="${id}">${esc(code.trimEnd())}</pre></div>`);
     return `@@BLOCK_${blocks.length - 1}@@`;
   });
   text = esc(text);
-  text = text.replace(/^####\s+(.+)$/gm, '<h4>$1</h4>');
-  text = text.replace(/^###\s+(.+)$/gm, '<h3>$1</h3>');
-  text = text.replace(/^##\s+(.+)$/gm, '<h3>$1</h3>');
+  text = text.replace(/^#{2,4}\s+(.+)$/gm, '<h3>$1</h3>');
   text = text.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
   text = text.replace(/`([^`]+)`/g, '<code>$1</code>');
   text = text.replace(/^(?:[-*•]|\d+\.)\s+(.+)$/gm, '<li>$1</li>');
   text = text.replace(/(<li>[\s\S]*?<\/li>)/g, '<ul>$1</ul>').replace(/<\/ul>\s*<ul>/g, '');
-  text = text.split(/\n{2,}/).map(p => p.startsWith('<h') || p.startsWith('<ul') || p.startsWith('@@BLOCK') ? p : `<p>${p.replace(/\n/g, '<br>')}</p>`).join('');
+  text = text.split(/\n{2,}/).map(p => (p.startsWith('<h') || p.startsWith('<ul') || p.startsWith('@@BLOCK')) ? p : `<p>${p.replace(/\n/g, '<br>')}</p>`).join('');
   return text.replace(/@@BLOCK_(\d+)@@/g, (_, i) => blocks[i]);
 }
 function loadClass(slug, btn) {
@@ -69,7 +65,7 @@ function loadClass(slug, btn) {
     btn.classList.add('active');
   }
   const list = document.getElementById('list');
-  list.innerHTML = '<div class="card">Загрузка материалов...</div>';
+  list.innerHTML = '<div class="card">Загрузка...</div>';
   fetch(`data/${slug}.json?t=` + Date.now())
     .then(r => r.ok ? r.json() : [])
     .then(items => {
@@ -85,6 +81,7 @@ function loadClass(slug, btn) {
 fetch('data/index.json?t=' + Date.now())
   .then(r => r.ok ? r.json() : [])
   .then(classes => {
+    classes = classes.filter(c => c.slug && c.slug !== 'GENERAL');
     if (!classes.length) {
       document.getElementById('list').innerHTML = '<div class="card">Ожидается первая публикация материалов.</div>';
       return;
@@ -94,108 +91,7 @@ fetch('data/index.json?t=' + Date.now())
       `<button class="filter-btn ${i===0?'active':''}" onclick="loadClass('${c.slug}', this)">${esc(c.label)}</button>`
     ).join('');
     loadClass(classes[0].slug);
-  }).catch(() => document.getElementById('list').innerHTML = '<div class="card">Ожидается первая публикация материалов из панели учителя.</div>');
+  }).catch(() => document.getElementById('list').innerHTML = '<div class="card">Ожидается первая публикация материалов.</div>');
 </script>
 </body>
 </html>
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Информатика — Материалы и ДЗ</title>
-<style>
-  body { font-family: system-ui, -apple-system, sans-serif; background: #f1f5f9; color: #0f172a; margin: 0; padding: 20px; }
-  .container { max-width: 880px; margin: 0 auto; }
-  header { background: linear-gradient(135deg, #1e293b, #0f172a); color: #fff; padding: 22px 26px; border-radius: 14px; margin-bottom: 20px; box-shadow: 0 4px 12px rgba(15,23,42,0.12); }
-  header h1 { margin: 0 0 6px 0; font-size: 22px; }
-  header p { margin: 0; color: #94a3b8; font-size: 14px; }
-  .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
-  .filter-btn { background: #fff; border: 1px solid #cbd5e1; padding: 8px 16px; border-radius: 20px; cursor: pointer; font-weight: 600; color: #334155; transition: 0.15s; }
-  .filter-btn:hover { border-color: #2563eb; color: #2563eb; }
-  .filter-btn.active { background: #2563eb; border-color: #2563eb; color: #fff; }
-  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px 24px; margin-bottom: 16px; box-shadow: 0 2px 6px rgba(0,0,0,0.04); }
-  .meta { font-size: 12px; color: #64748b; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
-  .badge { background: #dbeafe; color: #1e40af; padding: 3px 10px; border-radius: 6px; font-weight: 700; font-size: 13px; }
-  .card h2 { margin: 4px 0 14px 0; font-size: 20px; color: #0f172a; border-bottom: 1px solid #f1f5f9; padding-bottom: 10px; }
-  .md-body { line-height: 1.6; font-size: 15px; }
-  .md-body h3, .md-body h4 { margin: 16px 0 8px 0; color: #1e293b; }
-  .md-body p { margin: 8px 0; }
-  .md-body ul { margin: 8px 0; padding-left: 22px; }
-  .md-body li { margin: 4px 0; }
-  .md-body code { background: #f1f5f9; color: #be185d; padding: 2px 6px; border-radius: 4px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13.5px; }
-  .code-wrap { position: relative; margin: 12px 0; }
-  .code-lang { background: #334155; color: #cbd5e1; font-size: 11px; padding: 4px 12px; border-radius: 8px 8px 0 0; display: flex; justify-content: space-between; align-items: center; font-family: monospace; }
-  .copy-btn { background: #475569; color: #fff; border: none; border-radius: 4px; padding: 2px 8px; font-size: 11px; cursor: pointer; }
-  .copy-btn:hover { background: #64748b; }
-  pre { background: #0f172a; color: #f8fafc; margin: 0; padding: 14px; border-radius: 0 0 8px 8px; overflow-x: auto; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13.5px; line-height: 1.5; }
-</style>
-</head>
-<body>
-<div class="container">
-  <header>
-    <h1>💻 Информатика — Материалы к урокам и ДЗ</h1>
-    <p>Нестандартный информатик · Выберите ваш класс</p>
-  </header>
-  <div class="filters" id="filters"></div>
-  <div id="list">Загрузка оглавления...</div>
-</div>
-<script>
-function esc(s) {
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
-function renderMd(raw) {
-  const blocks = [];
-  let text = raw.replace(/```([a-zA-Z0-9_-]*)\n([\s\(\S\)]*?)```/g, (_, lang, code) => {
-    const id = 'cb_' + Math.random().toString(36).slice(2, 8);
-    const label = (lang || 'python').toUpperCase();
-    blocks.push(`<div class="code-wrap"><div class="code-lang"><span>${esc(label)}</span><button class="copy-btn" onclick="navigator.clipboard.writeText(document.getElementById('${id}').innerText);this.innerText='Скопировано!';setTimeout(()=>this.innerText='Копировать',1500)">Копировать</button></div><pre id="${id}">${esc(code.trimEnd())}</pre></div>`);
-    return `@@BLOCK_${blocks.length - 1}@@`;
-  });
-  text = esc(text);
-  text = text.replace(/^####\s+(.+)$/gm, '<h4>$1</h4>');
-  text = text.replace(/^###\s+(.+)$/gm, '<h3>$1</h3>');
-  text = text.replace(/^##\s+(.+)$/gm, '<h3>$1</h3>');
-  text = text.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-  text = text.replace(/`([^`]+)`/g, '<code>$1</code>');
-  text = text.replace(/^(?:[-*•]|\d+\.)\s+(.+)$/gm, '<li>$1</li>');
-  text = text.replace(/(<li>[\s\S]*?<\/li>)/g, '<ul>$1</ul>').replace(/<\/ul>\s*<ul>/g, '');
-  text = text.split(/\n{2,}/).map(p => p.startsWith('<h') || p.startsWith('<ul') || p.startsWith('@@BLOCK') ? p : `<p>${p.replace(/\n/g, '<br>')}</p>`).join('');
-  return text.replace(/@@BLOCK_(\d+)@@/g, (_, i) => blocks[i]);
-}
-function loadClass(slug, btn) {
-  if (btn) {
-    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-  }
-  const list = document.getElementById('list');
-  list.innerHTML = '<div class="card">Загрузка материалов...</div>';
-  fetch(`data/${slug}.json?t=` + Date.now())
-    .then(r => r.ok ? r.json() : [])
-    .then(items => {
-      if (!items.length) { list.innerHTML = '<div class="card">Материалов для этого класса пока нет.</div>'; return; }
-      list.innerHTML = items.map(x => `
-        <div class="card">
-          <div class="meta"><span class="badge">${esc(x.class)}</span><span>${esc(x.date)}</span></div>
-          <h2>${esc(x.title)}</h2>
-          <div class="md-body">${renderMd(x.content)}</div>
-        </div>`).join('');
-    });
-}
-fetch('data/index.json?t=' + Date.now())
-  .then(r => r.ok ? r.json() : [])
-  .then(classes => {
-    if (!classes.length) {
-      document.getElementById('list').innerHTML = '<div class="card">Ожидается первая публикация материалов.</div>';
-      return;
-    }
-    classes.sort((a, b) => a.label.localeCompare(b.label, 'ru', { numeric: true }));
-    document.getElementById('filters').innerHTML = classes.map((c, i) =>
-      `<button class="filter-btn ${i===0?'active':''}" onclick="loadClass('${c.slug}', this)">${esc(c.label)}</button>`
-    ).join('');
-    loadClass(classes[0].slug);
-  }).catch(() => document.getElementById('list').innerHTML = '<div class="card">Ожидается первая публикация материалов из панели учителя.</div>');
-</script>
-</body>
-</html>
-
