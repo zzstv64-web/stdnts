@@ -6,7 +6,7 @@
 <title>Информатика — Материалы и ДЗ</title>
 <style>
   body { font-family: system-ui, -apple-system, sans-serif; background: #f1f5f9; color: #0f172a; margin: 0; padding: 20px; }
-  .container { max-width: 880px; margin: 0 auto; }
+  .container { max-width: 900px; margin: 0 auto; }
   header {
     background: linear-gradient(rgba(15, 23, 42, 0.72), rgba(15, 23, 42, 0.82)), url('banner.jpg') center/cover no-repeat, #0f172a;
     color: #fff;
@@ -17,9 +17,12 @@
     box-shadow: 0 4px 14px rgba(15,23,42,0.18);
   }
   header h1 { margin: 0; font-size: 24px; letter-spacing: 0.3px; text-shadow: 0 2px 6px rgba(0,0,0,0.6); }
-  .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
-  .filter-btn { background: #fff; border: 1px solid #cbd5e1; padding: 8px 16px; border-radius: 20px; cursor: pointer; font-weight: 600; color: #334155; }
-  .filter-btn.active { background: #2563eb; border-color: #2563eb; color: #fff; }
+  .grades-bar { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-bottom: 12px; }
+  .grade-btn { background: #fff; border: 2px solid #cbd5e1; padding: 10px 20px; border-radius: 12px; cursor: pointer; font-weight: 700; font-size: 15px; color: #1e293b; }
+  .grade-btn.active { background: #1e293b; border-color: #1e293b; color: #fff; }
+  .subgroups-bar { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-bottom: 20px; padding: 12px; background: #e2e8f0; border-radius: 12px; }
+  .sub-btn { background: #fff; border: 1px solid #cbd5e1; padding: 7px 14px; border-radius: 20px; cursor: pointer; font-weight: 600; font-size: 13.5px; color: #334155; }
+  .sub-btn.active { background: #2563eb; border-color: #2563eb; color: #fff; }
   .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px 24px; margin-bottom: 16px; box-shadow: 0 2px 6px rgba(0,0,0,0.04); }
   .meta { font-size: 12px; color: #64748b; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
   .badge { background: #dbeafe; color: #1e40af; padding: 3px 10px; border-radius: 6px; font-weight: 700; font-size: 13px; }
@@ -42,27 +45,31 @@
   <header>
     <h1>💻 Информатика — Материалы к урокам и ДЗ</h1>
   </header>
-  <div class="filters" id="filters"></div>
+  <div class="grades-bar" id="grades"></div>
+  <div class="subgroups-bar" id="subgroups" style="display:none;"></div>
   <div id="list">Загрузка материалов...</div>
 </div>
 <script>
+const GRADES = ['7', '8', '9', '10', '11'];
+let allClasses = new Array();
+
 function esc(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 function renderMd(raw) {
   const parts = String(raw).split('```');
-  const blocks = [];
+  const blocks = new Array();
   let text = '';
   for (let i = 0; i < parts.length; i++) {
     if (i % 2 === 1) {
-      const lines = parts[i].replace(/\r/g, '').split('\n');
-      const lang = (lines[0] || '').trim() || 'python';
+      const lines = parts.at(i).replace(/\r/g, '').split('\n');
+      const lang = (lines.at(0) || '').trim() || 'python';
       const code = lines.slice(1).join('\n').trim();
       const id = 'cb_' + Math.random().toString(36).slice(2, 8);
       blocks.push(`<div class="code-wrap"><div class="code-lang"><span>${esc(lang.toUpperCase())}</span><button class="copy-btn" onclick="navigator.clipboard.writeText(document.getElementById('${id}').innerText);this.innerText='Скопировано!';setTimeout(()=>this.innerText='Копировать',1500)">Копировать</button></div><pre id="${id}">${esc(code)}</pre></div>`);
       text += `\n\n@@BLOCK_${blocks.length - 1}@@\n\n`;
     } else {
-      text += parts[i];
+      text += parts.at(i);
     }
   }
   text = esc(text);
@@ -78,19 +85,25 @@ function renderMd(raw) {
     if (t.startsWith('<h') || t.startsWith('<ul') || t.startsWith('<hr') || t.startsWith('@@BLOCK')) return t;
     return `<p>${t.replace(/\n/g, '<br>')}</p>`;
   }).join('');
-  return text.replace(/@@BLOCK_(\d+)@@/g, (_, idx) => blocks[idx]);
+  return text.replace(/@@BLOCK_(\d+)@@/g, (_, idx) => blocks.at(Number(idx)));
 }
-function loadClass(slug, btn) {
+
+function getGradeKey(label) {
+  const m = String(label).match(/^(10|11|[5-9])/);
+  return m ? m.at(1) : 'OTHER';
+}
+
+function loadSubgroup(slug, btn) {
   if (btn) {
-    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.sub-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
   }
   const list = document.getElementById('list');
-  list.innerHTML = '<div class="card">Загрузка...</div>';
+  list.innerHTML = '<div class="card">Загрузка материалов...</div>';
   fetch(`data/${slug}.json?t=` + Date.now())
-    .then(r => r.ok ? r.json() : [])
+    .then(r => r.ok ? r.json() : new Array())
     .then(items => {
-      if (!items.length) { list.innerHTML = '<div class="card">Материалов для этого класса пока нет.</div>'; return; }
+      if (!items.length) { list.innerHTML = '<div class="card">Для этой подгруппы материалов пока нет.</div>'; return; }
       list.innerHTML = items.map(x => `
         <div class="card">
           <div class="meta"><span class="badge">${esc(x.class)}</span><span>${esc(x.date)}</span></div>
@@ -99,20 +112,46 @@ function loadClass(slug, btn) {
         </div>`).join('');
     });
 }
+
+function selectGrade(gradeKey, btn) {
+  document.querySelectorAll('.grade-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+
+  const subs = allClasses
+    .filter(c => getGradeKey(c.label) === gradeKey)
+    .sort((a, b) => a.label.localeCompare(b.label, 'ru', { numeric: true }));
+
+  const subBar = document.getElementById('subgroups');
+  if (!subs.length) {
+    subBar.style.display = 'none';
+    document.getElementById('list').innerHTML = `<div class="card">Для <b>${gradeKey} класса</b> материалы пока не опубликованы.</div>`;
+    return;
+  }
+  subBar.style.display = 'flex';
+  subBar.innerHTML = subs.map((s, idx) =>
+    `<button class="sub-btn ${idx===0?'active':''}" onclick="loadSubgroup('${s.slug}', this)">${esc(s.label)}</button>`
+  ).join('');
+  loadSubgroup(subs.at(0).slug);
+}
+
 fetch('data/index.json?t=' + Date.now())
-  .then(r => r.ok ? r.json() : [])
-  .then(classes => {
-    classes = classes.filter(c => c.slug && c.slug !== 'GENERAL');
-    if (!classes.length) {
-      document.getElementById('list').innerHTML = '<div class="card">Ожидается первая публикация материалов.</div>';
-      return;
-    }
-    classes.sort((a, b) => a.label.localeCompare(b.label, 'ru', { numeric: true }));
-    document.getElementById('filters').innerHTML = classes.map((c, i) =>
-      `<button class="filter-btn ${i===0?'active':''}" onclick="loadClass('${c.slug}', this)">${esc(c.label)}</button>`
-    ).join('');
-    loadClass(classes[0].slug);
-  }).catch(() => document.getElementById('list').innerHTML = '<div class="card">Ожидается первая публикация материалов.</div>');
+  .then(r => r.ok ? r.json() : new Array())
+  .then(data => {
+    allClasses = data.filter(c => c.slug && c.slug !== 'GENERAL' && c.slug !== 'OBSHCHEE');
+    const hasOther = allClasses.some(c => getGradeKey(c.label) === 'OTHER');
+    const keys = hasOther ? GRADES.concat('OTHER') : GRADES;
+
+    const firstWithData = keys.find(k => allClasses.some(c => getGradeKey(c.label) === k)) || '8';
+    document.getElementById('grades').innerHTML = keys.map(k => {
+      const title = k === 'OTHER' ? 'ЕГЭ / ОГЭ' : `${k} класс`;
+      return `<button class="grade-btn ${k===firstWithData?'active':''}" onclick="selectGrade('${k}', this)">${title}</button>`;
+    }).join('');
+    selectGrade(firstWithData);
+  })
+  .catch(() => {
+    document.getElementById('grades').innerHTML = GRADES.map(k => `<button class="grade-btn">${k} класс</button>`).join('');
+    document.getElementById('list').innerHTML = '<div class="card">Выберите параллель выше.</div>';
+  });
 </script>
 </body>
 </html>
