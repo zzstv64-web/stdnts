@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Информатика — Материалы и ДЗ</title>
+<style>
+  body { font-family: system-ui, -apple-system, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; padding: 20px; }
+  .container { max-width: 860px; margin: 0 auto; }
+  header { background: #1e293b; color: #fff; padding: 20px 24px; border-radius: 12px; margin-bottom: 20px; }
+  header h1 { margin: 0 0 6px 0; font-size: 22px; }
+  header p { margin: 0; color: #94a3b8; font-size: 14px; }
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+  .filter-btn { background: #e2e8f0; border: none; padding: 8px 16px; border-radius: 20px; cursor: pointer; font-weight: 600; color: #334155; }
+  .filter-btn.active { background: #2563eb; color: #fff; }
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 18px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+  .meta { font-size: 12px; color: #64748b; margin-bottom: 6px; display: flex; justify-content: space-between; }
+  .badge { background: #dbeafe; color: #1e40af; padding: 2px 8px; border-radius: 6px; font-weight: 700; }
+  h2 { margin: 4px 0 10px 0; font-size: 18px; }
+  .content { white-space: pre-wrap; line-height: 1.55; font-size: 15px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>💻 Информатика — Материалы к урокам и ДЗ</h1>
+    <p>Нестандартный информатик · Выберите ваш класс</p>
+  </header>
+  <div class="filters" id="filters"></div>
+  <div id="list">Загрузка оглавления...</div>
+</div>
+<script>
+function loadClass(slug, btn) {
+  if (btn) {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+  const list = document.getElementById('list');
+  list.innerHTML = '<div class="card">Загрузка материалов...</div>';
+  fetch(`data/${slug}.json?t=` + Date.now())
+    .then(r => r.ok ? r.json() : [])
+    .then(items => {
+      if (!items.length) { list.innerHTML = '<div class="card">Материалов для этого класса пока нет.</div>'; return; }
+      list.innerHTML = items.map(x => `
+        <div class="card">
+          <div class="meta"><span class="badge">${x.class}</span><span>${x.date}</span></div>
+          <h2>${x.title}</h2>
+          <div class="content">${x.content.replace(/</g, '&lt;')}</div>
+        </div>`).join('');
+    });
+}
+fetch('data/index.json?t=' + Date.now())
+  .then(r => r.ok ? r.json() : [])
+  .then(classes => {
+    if (!classes.length) {
+      document.getElementById('list').innerHTML = '<div class="card">Ожидается первая публикация материалов.</div>';
+      return;
+    }
+    document.getElementById('filters').innerHTML = classes.map((c, i) =>
+      `<button class="filter-btn ${i===0?'active':''}" onclick="loadClass('${c.slug}', this)">${c.label}</button>`
+    ).join('');
+    loadClass(classes[0].slug);
+  }).catch(() => document.getElementById('list').innerHTML = '<div class="card">Ожидается первая публикация материалов из панели учителя.</div>');
+</script>
+</body>
+</html>
+
