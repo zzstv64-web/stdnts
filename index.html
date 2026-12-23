@@ -7,9 +7,16 @@
 <style>
   body { font-family: system-ui, -apple-system, sans-serif; background: #f1f5f9; color: #0f172a; margin: 0; padding: 20px; }
   .container { max-width: 880px; margin: 0 auto; }
-  header { background: linear-gradient(135deg, #1e293b, #0f172a); color: #fff; padding: 22px 26px; border-radius: 14px; margin-bottom: 20px; }
-  header h1 { margin: 0 0 6px 0; font-size: 22px; }
-  header p { margin: 0; color: #94a3b8; font-size: 14px; }
+  header {
+    background: linear-gradient(rgba(15, 23, 42, 0.72), rgba(15, 23, 42, 0.82)), url('banner.jpg') center/cover no-repeat, #0f172a;
+    color: #fff;
+    padding: 44px 24px;
+    border-radius: 14px;
+    margin-bottom: 20px;
+    text-align: center;
+    box-shadow: 0 4px 14px rgba(15,23,42,0.18);
+  }
+  header h1 { margin: 0; font-size: 24px; letter-spacing: 0.3px; text-shadow: 0 2px 6px rgba(0,0,0,0.6); }
   .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
   .filter-btn { background: #fff; border: 1px solid #cbd5e1; padding: 8px 16px; border-radius: 20px; cursor: pointer; font-weight: 600; color: #334155; }
   .filter-btn.active { background: #2563eb; border-color: #2563eb; color: #fff; }
@@ -24,16 +31,15 @@
   .md-body li { margin: 4px 0; }
   .md-body code { background: #f1f5f9; color: #be185d; padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 13.5px; }
   .code-wrap { margin: 12px 0; }
-  .code-lang { background: #334155; color: #cbd5e1; font-size: 11px; padding: 4px 12px; border-radius: 8px 8px 0 0; display: flex; justify-content: space-between; align-items: center; font-family: monospace; }
+  .code-lang { background: #334155; color: #cbd5e1; font-size: 11px; padding: 5px 12px; border-radius: 8px 8px 0 0; display: flex; justify-content: space-between; align-items: center; font-family: monospace; }
   .copy-btn { background: #475569; color: #fff; border: none; border-radius: 4px; padding: 2px 8px; font-size: 11px; cursor: pointer; }
-  pre { background: #0f172a; color: #f8fafc; margin: 0; padding: 14px; border-radius: 0 0 8px 8px; overflow-x: auto; font-family: monospace; font-size: 13.5px; line-height: 1.5; }
+  pre { background: #0f172a; color: #f8fafc; margin: 0; padding: 14px; border-radius: 0 0 8px 8px; overflow-x: auto; font-family: monospace; font-size: 13.5px; line-height: 1.5; white-space: pre; }
 </style>
 </head>
 <body>
 <div class="container">
   <header>
     <h1>💻 Информатика — Материалы к урокам и ДЗ</h1>
-    <p>Нестандартный информатик · Выберите ваш класс</p>
   </header>
   <div class="filters" id="filters"></div>
   <div id="list">Загрузка материалов...</div>
@@ -44,7 +50,8 @@ function esc(s) {
 }
 function renderMd(raw) {
   const blocks = [];
-  let text = String(raw).replace(/```([a-zA-Z0-9_-]*)\(\r\)?\n([\s\(\S\)]*?)```/g, (_, lang, code) => {
+  const fenceRe = new RegExp('```([a-zA-Z0-9_-]*)\(\r\)?\\n([\\s\(\S\)]*?)```', 'g');
+  let text = String(raw).replace(fenceRe, (_, lang, code) => {
     const id = 'cb_' + Math.random().toString(36).slice(2, 8);
     const label = (lang || 'python').toUpperCase();
     blocks.push(`<div class="code-wrap"><div class="code-lang"><span>${esc(label)}</span><button class="copy-btn" onclick="navigator.clipboard.writeText(document.getElementById('${id}').innerText);this.innerText='Скопировано!';setTimeout(()=>this.innerText='Копировать',1500)">Копировать</button></div><pre id="${id}">${esc(code.trimEnd())}</pre></div>`);
