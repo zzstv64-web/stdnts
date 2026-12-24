@@ -1,0 +1,8 @@
+[
+  {
+    "date": "2026-12-24 16:37",
+    "class": "ЕГЭ",
+    "title": "Задание № 24 ЕГЭ: обработка строк",
+    "content": "Базовый шаблон обработки символьных строк в задании № 24 ЕГЭ:\n\n```python\ns = open(\"24.txt\").readline().strip()\nk = m = 1\nfor i in range(1, len(s)):\n    if s[i] != s[i - 1]:\n        k += 1\n        m = max(m, k)\n    else:\n        k = 1\nprint(m)\n```"
+  }
+]
