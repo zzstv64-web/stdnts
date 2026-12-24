@@ -94,6 +94,7 @@ function renderMd(raw) {
   text = text.replace(/^#{2,4}\s+(.+)$/gm, '<h3>$1</h3>');
   text = text.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
   text = text.replace(/`([^`]+)`/g, '<code>$1</code>');
+  text = text.replace(/(files\/[a-zA-Z0-9_.-]+\.zip)/g, '<a href="$1" download style="display:inline-block;background:#059669;color:#fff;padding:8px 14px;border-radius:8px;text-decoration:none;font-weight:600;margin-top:6px;">📥 Скачать архив ($1)</a>');
   text = text.replace(/^(?:[-*•]|\d+\.)\s+(.+)$/gm, '<li>$1</li>');
   text = text.replace(/(<li>[\s\S]*?<\/li>)/g, '<ul>$1</ul>').replace(/<\/ul>\s*<ul>/g, '');
   text = text.split(/\n{2,}/).map(p => {
