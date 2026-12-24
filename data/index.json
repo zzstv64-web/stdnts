@@ -4,6 +4,10 @@
     "label": "8А-1"
   },
   {
+    "slug": "EGE",
+    "label": "ЕГЭ"
+  },
+  {
     "slug": "OGE",
     "label": "ОГЭ"
   }
