@@ -1,0 +1,8 @@
+[
+  {
+    "date": "2026-12-24 16:37",
+    "class": "ОГЭ",
+    "title": "Задание № 15.2 ОГЭ: шаблон на Python",
+    "content": "Шаблон решения задания № 15.2 ОГЭ (обработка последовательности чисел):\n\n```python\nn = int(input())\ncnt = 0\nfor _ in range(n):\n    x = int(input())\n    if x % 3 == 0 and x % 10 == 4:\n        cnt += 1\nprint(cnt)\n```"
+  }
+]
