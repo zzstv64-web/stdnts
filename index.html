@@ -59,7 +59,9 @@ const DEFAULT_SUBS = {
   '8': ['8А-1', '8А-2', '8Б-1', '8Б-2', '8В-1', '8В-2', '8Г-1', '8Г-2'],
   '9': ['9А-1', '9А-2', '9Б-1', '9Б-2'],
   '10': ['10А-1', '10А-2', '10Б-1', '10Б-2'],
-  '11': ['11А-1', '11А-2', '11Б-1', '11Б-2']
+  '11': ['11А-1', '11А-2', '11Б-1', '11Б-2'],
+  'ОГЭ': ['ОГЭ', 'ОГЭ-1', 'ОГЭ-2'],
+  'ЕГЭ': ['ЕГЭ', 'ЕГЭ-1', 'ЕГЭ-2']
 };
 const TR = {'А':'A','Б':'B','В':'V','Г':'G','Д':'D','Е':'E','Ё':'E','Ж':'ZH','З':'Z','И':'I','К':'K','Л':'L','М':'M','Н':'N','О':'O','П':'P','Р':'R','С':'S','Т':'T','У':'U','Ф':'F','Х':'H','Ц':'TS','Ч':'CH','Ш':'SH','Э':'E','Ю':'YU','Я':'YA'};
 let activeGrade = '8';
@@ -144,7 +146,8 @@ function renderNav() {
   const bar = document.getElementById('grades');
   bar.innerHTML = Object.keys(DEFAULT_SUBS).map(g => {
     const isAct = (g === activeGrade);
-    const btnTitle = isAct ? `${g} класс: ${activeLabel} ▾` : `${g} класс ▾`;
+    const gName = (g === 'ОГЭ' || g === 'ЕГЭ') ? g : `${g} класс`;
+    const btnTitle = isAct ? `${gName}: ${activeLabel} ▾` : `${gName} ▾`;
     const itemsHtml = DEFAULT_SUBS[g].map(lbl => {
       const sel = (lbl === activeLabel) ? 'selected' : '';
       return `<button class="dd-item ${sel}" onclick="pickSubgroup('${g}','${lbl}','${toSlug(lbl)}')">${esc(lbl)}</button>`;
@@ -160,9 +163,10 @@ fetch('data/index.json?t=' + Date.now())
   .then(r => r.ok ? r.json() : new Array())
   .then(published => {
     published.forEach(p => {
-      const m = String(p.label).match(/^(10|11|[7-9])/);
-      if (m && DEFAULT_SUBS[m.at(1)] && !DEFAULT_SUBS[m.at(1)].includes(p.label)) {
-        DEFAULT_SUBS[m.at(1)].push(p.label);
+      const lbl = String(p.label).toUpperCase();
+      const key = lbl.startsWith('ОГЭ') ? 'ОГЭ' : (lbl.startsWith('ЕГЭ') ? 'ЕГЭ' : (lbl.match(/^(10|11|[7-9])/) || ['','']).at(1));
+      if (key && DEFAULT_SUBS[key] && !DEFAULT_SUBS[key].includes(p.label)) {
+        DEFAULT_SUBS[key].push(p.label);
       }
     });
   })
